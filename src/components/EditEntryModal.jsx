@@ -3,6 +3,7 @@ import { useVault } from '../storage/VaultContext.jsx';
 import { listCategories } from '../storage/queries/categories.js';
 import { listMerchantNames } from '../storage/queries/merchants.js';
 import { listJobNames } from '../storage/queries/jobs.js';
+import { listIncomeCategories } from '../storage/queries/incomeCategories.js';
 import { updateExpense, updateIncome } from '../storage/queries/transactions.js';
 import { updateInvestment } from '../storage/queries/investments.js';
 
@@ -20,6 +21,7 @@ export default function EditEntryModal({ tx, onClose }) {
   const categories = isExpense ? listCategories(db).filter((c) => c.type !== 'savings') : [];
   const merchantNames = isExpense ? listMerchantNames(db) : [];
   const jobNames = isIncome ? listJobNames(db) : [];
+  const incomeCategories = isIncome ? listIncomeCategories(db) : [];
 
   const [form, setForm] = useState(() => {
     if (isExpense) {
@@ -32,7 +34,13 @@ export default function EditEntryModal({ tx, onClose }) {
       };
     }
     if (isIncome) {
-      return { date: tx.date, amount: String(tx.amount), job: tx.job_name || '' };
+      return {
+        date: tx.date,
+        amount: String(tx.amount),
+        job: tx.job_name || '',
+        incomeCategoryId: String(tx.income_category_id || ''),
+        note: tx.note || '',
+      };
     }
     return {
       date: tx.date,
@@ -66,8 +74,8 @@ export default function EditEntryModal({ tx, onClose }) {
       });
     } else if (isIncome) {
       const amount = parseFloat(form.amount);
-      if (!amount || !form.job.trim()) return;
-      updateIncome(db, tx.id, { date: form.date, amount, jobName: form.job });
+      if (!amount || !form.job.trim() || !form.incomeCategoryId) return;
+      updateIncome(db, tx.id, { date: form.date, amount, jobName: form.job, incomeCategoryId: Number(form.incomeCategoryId), note: form.note.trim() });
     } else {
       const shares = parseFloat(form.shares);
       const cost = parseFloat(form.cost);
@@ -131,18 +139,31 @@ export default function EditEntryModal({ tx, onClose }) {
           <>
             <div className="grid2" style={{ marginBottom: 8 }}>
               <div className="field">
-                <label>Job</label>
-                <input type="text" list="edit-job-list" value={form.job} onChange={(e) => set('job', e.target.value)} required />
-                <datalist id="edit-job-list">{jobNames.map((n) => <option key={n} value={n} />)}</datalist>
+                <label>Category</label>
+                <select value={form.incomeCategoryId} onChange={(e) => set('incomeCategoryId', e.target.value)} required>
+                  <option value="" disabled>Choose…</option>
+                  {incomeCategories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+                </select>
               </div>
               <div className="field">
                 <label>Amount received</label>
                 <input type="number" step="0.01" min="0" value={form.amount} onChange={(e) => set('amount', e.target.value)} required />
               </div>
             </div>
-            <div className="field">
-              <label>Date received</label>
-              <input type="date" value={form.date} onChange={(e) => set('date', e.target.value)} />
+            <div className="grid2">
+              <div className="field">
+                <label>Job</label>
+                <input type="text" list="edit-job-list" value={form.job} onChange={(e) => set('job', e.target.value)} required />
+                <datalist id="edit-job-list">{jobNames.map((n) => <option key={n} value={n} />)}</datalist>
+              </div>
+              <div className="field">
+                <label>Date received</label>
+                <input type="date" value={form.date} onChange={(e) => set('date', e.target.value)} />
+              </div>
+            </div>
+            <div className="field" style={{ marginTop: 8 }}>
+              <label>Detail <span style={{ fontWeight: 400, color: 'var(--text-tertiary)' }}>(optional)</span></label>
+              <input type="text" value={form.note} onChange={(e) => set('note', e.target.value)} placeholder="Note…" />
             </div>
           </>
         )}

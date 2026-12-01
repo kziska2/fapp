@@ -1,4 +1,5 @@
 import { listCategories } from '../storage/queries/categories.js';
+import { listIncomeCategories } from '../storage/queries/incomeCategories.js';
 import { setBudgetAmount } from '../storage/queries/budget.js';
 import { addExpense, addIncome } from '../storage/queries/transactions.js';
 import { addInvestment } from '../storage/queries/investments.js';
@@ -47,8 +48,9 @@ export function seedSyntheticData(db) {
   expense('Supplies', 22.4, 'Home Basics', 11);
   expense('Giving', 30, 'Local Food Bank', 16);
 
-  addIncome(db, { date: daysAgo(4), amount: 1842.3, jobName: 'Riverside Design Co.' });
-  addIncome(db, { date: daysAgo(18), amount: 620, jobName: 'Freelance — Acme Corp' });
+  const incomeCatByLabel = Object.fromEntries(listIncomeCategories(db).map((c) => [c.label, c]));
+  addIncome(db, { date: daysAgo(4), amount: 1842.3, jobName: 'Riverside Design Co.', incomeCategoryId: incomeCatByLabel['Primary job']?.id });
+  addIncome(db, { date: daysAgo(18), amount: 620, jobName: 'Freelance — Acme Corp', incomeCategoryId: incomeCatByLabel['Side hustle']?.id });
 
   addInvestment(db, { date: daysAgo(10), ticker: 'VOO', shares: 2.5, costPerShare: 520, accountType: 'Post-tax (Roth)', investmentType: 'Retirement (401k/IRA)', note: 'Roth IRA contribution' });
   addInvestment(db, { date: daysAgo(14), ticker: 'VTI', shares: 1.8, costPerShare: 265, accountType: 'Taxable', investmentType: 'Short-term savings', note: 'Emergency fund top-up' });

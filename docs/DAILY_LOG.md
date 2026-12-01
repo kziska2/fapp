@@ -59,9 +59,15 @@ doesn't touch past transactions in that category.
 
 A separate small action on the same tab, not mixed into the expense form. Capture:
 
-- **Job** — a reusable named list, the same way merchants work: pick one you've used
-  before or add a new one.
+- **Category** — what kind of income this is, e.g. "Primary job," "Side hustle," "Gift."
+  Managed the same way expense categories are (see `docs/BUDGET.md`), but income
+  categories have no budget line and no necessary/discretionary split — just a name and a
+  color.
 - **Amount received**
+- **Job** — a reusable named list, the same way merchants work: pick one you've used
+  before or add a new one, e.g. "Riverside Design Co." This is the specific source;
+  Category is the kind of income. The two are independent — "Side hustle" money might come
+  from several different Jobs over time.
 - **Date received**
 
 This is only ever for money that's actually landed in your bank — never an estimate, a
@@ -72,12 +78,13 @@ or projected income.
 ## The running list
 
 The dominant element on the screen — your past entries, newest first, grouped by day.
-Each row shows the category (and detail, if you added one), the necessary/discretionary
-chip in that category's color, and the amount. Expenses and paychecks appear in the same
-list, income shown as a positive amount, expenses as negative. Tap the trash icon to
-delete an entry, or tap anywhere else on the row to open it for editing — every field you
-filled in when you logged it can be changed later, which is handy for adding a detail you
-skipped in the moment.
+Each row shows the category as the headline (and a detail line below it — the merchant
+for an expense, the Job for a paycheck, if you added one), the necessary/discretionary
+chip in that category's color for an expense, and the amount. Expenses and paychecks
+appear in the same list, income shown as a positive amount, expenses as negative. Tap the
+trash icon to delete an entry, or tap anywhere else on the row to open it for editing —
+every field you filled in when you logged it can be changed later, which is handy for
+adding a detail you skipped in the moment.
 
 ## Spending snapshot
 

@@ -61,7 +61,19 @@ CREATE TABLE transactions (
   job_id INTEGER REFERENCES jobs(id),
   necessary TEXT CHECK (necessary IN ('necessary', 'discretionary')),
   note TEXT,
-  recurring_id INTEGER REFERENCES recurring_expenses(id)
+  recurring_id INTEGER REFERENCES recurring_expenses(id),
+  income_category_id INTEGER REFERENCES income_categories(id)
+);
+
+-- Separate from categories (which is expense-only: necessary/discretionary/
+-- savings) since income categories have no budget line and no type split —
+-- just a label and a stable color, assigned once at creation so it survives
+-- renames.
+CREATE TABLE income_categories (
+  id INTEGER PRIMARY KEY,
+  label TEXT NOT NULL,
+  color TEXT NOT NULL,
+  sort_order INTEGER NOT NULL
 );
 
 CREATE TABLE budget_lines (
@@ -138,6 +150,22 @@ function migrate(db) {
   if (!txCols.includes('recurring_id')) {
     db.run('ALTER TABLE transactions ADD COLUMN recurring_id INTEGER REFERENCES recurring_expenses(id)');
   }
+
+  const hadIncomeCategories = query(db, "SELECT name FROM sqlite_master WHERE type='table' AND name='income_categories'").length > 0;
+  db.run(`
+    CREATE TABLE IF NOT EXISTS income_categories (
+      id INTEGER PRIMARY KEY,
+      label TEXT NOT NULL,
+      color TEXT NOT NULL,
+      sort_order INTEGER NOT NULL
+    );
+  `);
+  // A vault from before this table existed gets the same starter presets a
+  // brand-new vault would — otherwise logging a paycheck has nothing to pick.
+  if (!hadIncomeCategories) seedDefaultIncomeCategories(db);
+  if (!txCols.includes('income_category_id')) {
+    db.run('ALTER TABLE transactions ADD COLUMN income_category_id INTEGER REFERENCES income_categories(id)');
+  }
 }
 
 // Matches the preset list in docs/DATA_MODEL.md.
@@ -160,6 +188,19 @@ const DEFAULT_CATEGORIES = [
   ['Savings', 'savings'],
 ];
 
+// A small fixed rotation, not tied to any one category — stored on the row at
+// creation time (not derived from the label) so a rename never changes the color.
+const INCOME_CATEGORY_PALETTE = ['var(--inccat-1)', 'var(--inccat-2)', 'var(--inccat-3)', 'var(--inccat-4)', 'var(--inccat-5)', 'var(--inccat-6)'];
+const DEFAULT_INCOME_CATEGORIES = ['Primary job', 'Side hustle', 'Gift', 'Reimbursement', 'Other'];
+
+function seedDefaultIncomeCategories(db) {
+  const stmt = db.prepare('INSERT INTO income_categories (label, color, sort_order) VALUES (?, ?, ?)');
+  DEFAULT_INCOME_CATEGORIES.forEach((label, i) => {
+    stmt.run([label, INCOME_CATEGORY_PALETTE[i % INCOME_CATEGORY_PALETTE.length], i]);
+  });
+  stmt.free();
+}
+
 export async function createDatabase() {
   const sql = await loadSql();
   const db = new sql.Database();
@@ -169,6 +210,7 @@ export async function createDatabase() {
     stmt.run([label, type, i]);
   });
   stmt.free();
+  seedDefaultIncomeCategories(db);
   return db;
 }
 

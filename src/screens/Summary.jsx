@@ -188,18 +188,18 @@ function SpendingReport({ db }) {
             </div>
           )}
 
-          <div className="section-title">Income by source</div>
+          <div className="section-title">Income by category</div>
           {report.incomeRows.length === 0 && <p style={{ fontSize: 12, color: 'var(--text-secondary)' }}>No income in this range.</p>}
           {report.incomeRows.length > 0 && (
             <div className="rtable-wrap">
               <table className="rtable" style={{ minWidth: 460 }}>
                 <thead>
-                  <tr><th>Source</th><th>Avg / month</th><th>% of income</th><th>Avg / week</th><th>Avg / day</th></tr>
+                  <tr><th>Category</th><th>Avg / month</th><th>% of income</th><th>Avg / week</th><th>Avg / day</th></tr>
                 </thead>
                 <tbody>
                   {report.incomeRows.map((r) => (
-                    <tr key={r.jobId ?? r.label}>
-                      <td><span className="dot" style={{ background: 'var(--accent-income)' }} />{r.label}</td>
+                    <tr key={r.categoryId ?? r.label}>
+                      <td><span className="dot" style={{ background: r.color }} />{r.label}</td>
                       <td>{fmtCents(r.avgMonth)}</td>
                       <td>{r.pct}%</td>
                       <td>{fmtCents(r.avgWeek)}</td>
@@ -211,13 +211,7 @@ function SpendingReport({ db }) {
             </div>
           )}
 
-          <div className="report-range-row" style={{ marginTop: 14, marginBottom: 4 }}>
-            <div className="section-title" style={{ margin: 0 }}>By category &amp; source</div>
-            <div className="chart-legend">
-              <span><span className="dot" style={{ background: 'var(--accent-income)' }} />Income</span>
-              <span><span className="dot" style={{ background: 'var(--accent-expense)' }} />Expense</span>
-            </div>
-          </div>
+          <div className="section-title" style={{ marginTop: 14 }}>Spending &amp; income by category</div>
           <div className="chart-box">
             {report.chartRows.map((row, i) => (
               <div className="chart-row" key={i}>

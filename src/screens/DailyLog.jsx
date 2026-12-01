@@ -3,6 +3,7 @@ import { useVault } from '../storage/VaultContext.jsx';
 import { listCategories } from '../storage/queries/categories.js';
 import { listMerchantNames } from '../storage/queries/merchants.js';
 import { listJobNames } from '../storage/queries/jobs.js';
+import { listIncomeCategories } from '../storage/queries/incomeCategories.js';
 import { listBudgetLines } from '../storage/queries/budget.js';
 import {
   addExpense,
@@ -28,7 +29,7 @@ import EditEntryModal from '../components/EditEntryModal.jsx';
 import { fmt, fmtCents, todayStr, currentYearMonth, fmtDayLabel, fmtShortDate } from '../utils/format.js';
 
 const emptyExpense = () => ({ amount: '', categoryId: '', necessary: 'necessary', date: todayStr(), merchant: '' });
-const emptyPaycheck = () => ({ job: '', amount: '', date: todayStr() });
+const emptyPaycheck = () => ({ job: '', incomeCategoryId: '', amount: '', date: todayStr(), note: '' });
 const emptyRecurring = () => ({
   name: '', amount: '', categoryId: '', necessary: 'necessary',
   frequency: 'monthly', anchorDay: String(new Date().getDate()),
@@ -262,6 +263,7 @@ export default function DailyLog() {
   );
   const merchantNames = useMemo(() => listMerchantNames(db), [db, version]);
   const jobNames = useMemo(() => listJobNames(db), [db, version]);
+  const incomeCategories = useMemo(() => listIncomeCategories(db), [db, version]);
   const budgetLines = useMemo(() => listBudgetLines(db), [db, version]);
 
   const ym = currentYearMonth();
@@ -311,10 +313,16 @@ export default function DailyLog() {
   const submitPaycheck = (e) => {
     e.preventDefault();
     const amount = parseFloat(paycheckForm.amount);
-    if (!amount || !paycheckForm.job.trim()) return;
-    addIncome(db, { date: paycheckForm.date, amount, jobName: paycheckForm.job });
+    if (!amount || !paycheckForm.job.trim() || !paycheckForm.incomeCategoryId) return;
+    addIncome(db, {
+      date: paycheckForm.date,
+      amount,
+      jobName: paycheckForm.job,
+      incomeCategoryId: Number(paycheckForm.incomeCategoryId),
+      note: paycheckForm.note,
+    });
     notifyChanged({ immediate: true });
-    setPaycheckForm(emptyPaycheck());
+    setPaycheckForm((f) => ({ ...emptyPaycheck(), incomeCategoryId: f.incomeCategoryId, date: f.date }));
   };
 
   const removeTx = (id) => {
@@ -408,18 +416,15 @@ export default function DailyLog() {
           <form onSubmit={submitPaycheck}>
             <div className="grid2" style={{ marginBottom: 8 }}>
               <div className="field">
-                <label>Job</label>
-                <input
-                  type="text"
-                  list="job-list"
-                  placeholder="Where's this from?"
-                  value={paycheckForm.job}
-                  onChange={(e) => setPaycheckForm((f) => ({ ...f, job: e.target.value }))}
+                <label>Category</label>
+                <select
+                  value={paycheckForm.incomeCategoryId}
+                  onChange={(e) => setPaycheckForm((f) => ({ ...f, incomeCategoryId: e.target.value }))}
                   required
-                />
-                <datalist id="job-list">
-                  {jobNames.map((n) => <option key={n} value={n} />)}
-                </datalist>
+                >
+                  <option value="" disabled>Choose…</option>
+                  {incomeCategories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+                </select>
               </div>
               <div className="field">
                 <label>Amount received</label>
@@ -434,9 +439,34 @@ export default function DailyLog() {
                 />
               </div>
             </div>
-            <div className="field">
-              <label>Date received</label>
-              <input type="date" value={paycheckForm.date} onChange={(e) => setPaycheckForm((f) => ({ ...f, date: e.target.value }))} />
+            <div className="grid2">
+              <div className="field">
+                <label>Job</label>
+                <input
+                  type="text"
+                  list="job-list"
+                  placeholder="Where's this from?"
+                  value={paycheckForm.job}
+                  onChange={(e) => setPaycheckForm((f) => ({ ...f, job: e.target.value }))}
+                  required
+                />
+                <datalist id="job-list">
+                  {jobNames.map((n) => <option key={n} value={n} />)}
+                </datalist>
+              </div>
+              <div className="field">
+                <label>Date received</label>
+                <input type="date" value={paycheckForm.date} onChange={(e) => setPaycheckForm((f) => ({ ...f, date: e.target.value }))} />
+              </div>
+            </div>
+            <div className="field" style={{ marginTop: 8 }}>
+              <label>Detail <span style={{ fontWeight: 400, color: 'var(--text-tertiary)' }}>(optional)</span></label>
+              <input
+                type="text"
+                placeholder="Note…"
+                value={paycheckForm.note}
+                onChange={(e) => setPaycheckForm((f) => ({ ...f, note: e.target.value }))}
+              />
             </div>
             <p style={{ fontSize: 11, color: 'var(--text-tertiary)', margin: '8px 2px 0', lineHeight: 1.5 }}>
               For money that's actually landed in your bank — not an estimate or your general salary.

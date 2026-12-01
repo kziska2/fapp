@@ -32,6 +32,11 @@ investment/retirement contributions together, newest first, in a scrollable list
 running record of what happened in that period, not just a recent-few snapshot. Tap any
 entry to edit it, the same as on Daily Log or the Investments tab.
 
+**Tap a category** in the category ring grid to pop up every purchase in that category for
+the period you're viewing — a quick drill-down without leaving Summary or rebuilding a
+search. It reuses the same data already loaded for the ring, so its total always matches
+what the ring shows. Tap an entry in the pop-up to edit it, same as anywhere else.
+
 **Search bar** — a single box for quick lookups, with an "Advanced" option next to it for
 combining multiple filters at once (both described below).
 
@@ -80,3 +85,39 @@ just two or three. Results show the matching entries plus a running total.
 **Saved searches** — if you find yourself running the same combination often (e.g. "Eating
 out, $50–80, this year"), you can save it with a name and re-run it later with one tap
 instead of rebuilding it each time.
+
+## Spending report
+
+A separate, on-demand feature below search — "Generate summary" builds a full breakdown
+for a time frame you pick (a preset range or a custom start/end date), shown right in the
+app, with a "Download as spreadsheet" button to save it as a real `.xlsx` file.
+
+**On screen**, the generated report shows:
+
+- **Overview** — total spending, income, and net for the period, plus the same three
+  broken out as an average per day, per week, and per month.
+- **Spending by category** and **Income by category** — one row per category, each
+  showing its average per month (and per week, per day) and its percent of the period's
+  total. This is how "what did I spend on Fun, compared to my average" gets answered —
+  the average is computed across the whole time frame you picked, not just one month of
+  it, so a single high or low month shows clearly against the broader pattern.
+- **A chart** comparing every spending and income category side by side.
+
+**The downloaded spreadsheet** goes further, with four sheets:
+
+1. **Overview** — the same totals-and-averages table shown on screen.
+2. **Spending by category** — one column per calendar month the period touches (so a
+   6-month report has 6 month columns), plus an all-months average and percent-of-total,
+   and a Total row at the bottom. This is the side-by-side view requested directly: "I
+   spent $400 on Fun in October, the average across the report period was $200" reads
+   straight across one row.
+3. **Income by category** — the same month-by-month layout, for income categories.
+4. **Daily entries** — every logged entry in the period, grouped by month, then by
+   expense/income/investment, then by category (so every Groceries purchase that month is
+   together, every Trader Joe's purchase within Groceries next to each other). Each
+   category's raw entries are listed first, then a summary block at the bottom of that
+   month's section with one subtotal line per category and a total line — so you get the
+   full list and the roll-up without them being interleaved.
+
+This is a snapshot for reading and sharing, not a second copy of your data — regenerating
+it (or downloading again) always reflects whatever's currently logged.
