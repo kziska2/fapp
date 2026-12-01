@@ -39,6 +39,7 @@ export default function EditEntryModal({ tx, onClose }) {
         amount: String(tx.amount),
         job: tx.job_name || '',
         incomeCategoryId: String(tx.income_category_id || ''),
+        note: tx.note || '',
       };
     }
     return {
@@ -74,7 +75,7 @@ export default function EditEntryModal({ tx, onClose }) {
     } else if (isIncome) {
       const amount = parseFloat(form.amount);
       if (!amount || !form.job.trim() || !form.incomeCategoryId) return;
-      updateIncome(db, tx.id, { date: form.date, amount, jobName: form.job, incomeCategoryId: Number(form.incomeCategoryId) });
+      updateIncome(db, tx.id, { date: form.date, amount, jobName: form.job, incomeCategoryId: Number(form.incomeCategoryId), note: form.note.trim() });
     } else {
       const shares = parseFloat(form.shares);
       const cost = parseFloat(form.cost);
@@ -159,6 +160,10 @@ export default function EditEntryModal({ tx, onClose }) {
                 <label>Date received</label>
                 <input type="date" value={form.date} onChange={(e) => set('date', e.target.value)} />
               </div>
+            </div>
+            <div className="field" style={{ marginTop: 8 }}>
+              <label>Detail <span style={{ fontWeight: 400, color: 'var(--text-tertiary)' }}>(optional)</span></label>
+              <input type="text" value={form.note} onChange={(e) => set('note', e.target.value)} placeholder="Note…" />
             </div>
           </>
         )}

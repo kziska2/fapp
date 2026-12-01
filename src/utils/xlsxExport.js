@@ -262,5 +262,8 @@ export async function downloadSummaryXlsx(report, { rangeLabel }) {
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  // Revoking right after click() can race the browser's actual file write on
+  // Safari/iOS, cutting the download off mid-stream and leaving a truncated
+  // .xlsx that Excel reports as needing repair — give it a beat first.
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
 }

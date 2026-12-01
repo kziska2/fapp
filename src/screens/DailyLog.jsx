@@ -29,7 +29,7 @@ import EditEntryModal from '../components/EditEntryModal.jsx';
 import { fmt, fmtCents, todayStr, currentYearMonth, fmtDayLabel, fmtShortDate } from '../utils/format.js';
 
 const emptyExpense = () => ({ amount: '', categoryId: '', necessary: 'necessary', date: todayStr(), merchant: '' });
-const emptyPaycheck = () => ({ job: '', incomeCategoryId: '', amount: '', date: todayStr() });
+const emptyPaycheck = () => ({ job: '', incomeCategoryId: '', amount: '', date: todayStr(), note: '' });
 const emptyRecurring = () => ({
   name: '', amount: '', categoryId: '', necessary: 'necessary',
   frequency: 'monthly', anchorDay: String(new Date().getDate()),
@@ -319,6 +319,7 @@ export default function DailyLog() {
       amount,
       jobName: paycheckForm.job,
       incomeCategoryId: Number(paycheckForm.incomeCategoryId),
+      note: paycheckForm.note,
     });
     notifyChanged({ immediate: true });
     setPaycheckForm((f) => ({ ...emptyPaycheck(), incomeCategoryId: f.incomeCategoryId, date: f.date }));
@@ -457,6 +458,15 @@ export default function DailyLog() {
                 <label>Date received</label>
                 <input type="date" value={paycheckForm.date} onChange={(e) => setPaycheckForm((f) => ({ ...f, date: e.target.value }))} />
               </div>
+            </div>
+            <div className="field" style={{ marginTop: 8 }}>
+              <label>Detail <span style={{ fontWeight: 400, color: 'var(--text-tertiary)' }}>(optional)</span></label>
+              <input
+                type="text"
+                placeholder="Note…"
+                value={paycheckForm.note}
+                onChange={(e) => setPaycheckForm((f) => ({ ...f, note: e.target.value }))}
+              />
             </div>
             <p style={{ fontSize: 11, color: 'var(--text-tertiary)', margin: '8px 2px 0', lineHeight: 1.5 }}>
               For money that's actually landed in your bank — not an estimate or your general salary.
