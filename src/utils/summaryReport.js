@@ -1,5 +1,5 @@
 import { listCategories } from '../storage/queries/categories.js';
-import { spendByCategoryForRange, incomeByJobForRange, transactionsForRange } from '../storage/queries/transactions.js';
+import { spendByCategoryForRange, incomeByCategoryForRange, transactionsForRange } from '../storage/queries/transactions.js';
 import { investmentsForRange } from '../storage/queries/investments.js';
 import { categoryColor } from '../components/categoryColors.js';
 
@@ -36,7 +36,7 @@ export function buildSummaryReport(db, { start, end }) {
     .filter((c) => c.total > 0)
     .sort((a, b) => b.total - a.total);
 
-  const incomeTotals = incomeByJobForRange(db, start, end)
+  const incomeTotals = incomeByCategoryForRange(db, start, end)
     .filter((r) => r.total > 0)
     .sort((a, b) => b.total - a.total);
 
@@ -48,7 +48,7 @@ export function buildSummaryReport(db, { start, end }) {
 
   const chartMax = Math.max(0, ...categoryRows.map((c) => c.total), ...incomeRows.map((r) => r.total));
   const chartRows = [
-    ...incomeRows.map((r) => ({ label: r.label, total: r.total, color: 'var(--accent-income)', kind: 'income' })),
+    ...incomeRows.map((r) => ({ label: r.label, total: r.total, color: r.color, kind: 'income' })),
     ...categoryRows.map((c) => ({ label: c.label, total: c.total, color: c.color, kind: 'expense' })),
   ]
     .sort((a, b) => b.total - a.total)

@@ -24,6 +24,15 @@
   --cat-bigpurchase: #4E3E85; --cat-bigpurchase-bg: #E9E5F3;
   --inv-other: #6B7280; --inv-other-bg: #E7E8EA;
 
+  /* Income categories — a fixed rotation (stored per-row at creation, not
+     derived from the label), independent of the expense category hues above. */
+  --inccat-1: #4F7CAC; --inccat-1-bg: #E6EDF4;
+  --inccat-2: #C08552; --inccat-2-bg: #F5EBE1;
+  --inccat-3: #6B8F71; --inccat-3-bg: #E9F0E9;
+  --inccat-4: #7D8597; --inccat-4-bg: #ECEDEF;
+  --inccat-5: #D4A574; --inccat-5-bg: #F8EFE2;
+  --inccat-6: #8C6E63; --inccat-6-bg: #EFE8E6;
+
   --bg-page: #EEF0E8;
   --bg-primary: #FFFFFF;
   --bg-secondary: #F6F7F2;
@@ -68,6 +77,13 @@
     --cat-shortterm: #BDB4F5; --cat-shortterm-bg: #332C4C;
     --cat-bigpurchase: #9184D8; --cat-bigpurchase-bg: #241C38;
     --inv-other: #9CA3AF; --inv-other-bg: #24262B;
+
+    --inccat-1: #7CA3D6; --inccat-1-bg: #1A2838;
+    --inccat-2: #D9A078; --inccat-2-bg: #3A2A1C;
+    --inccat-3: #8FB896; --inccat-3-bg: #223424;
+    --inccat-4: #9CA3B2; --inccat-4-bg: #262830;
+    --inccat-5: #E8C296; --inccat-5-bg: #3A2E1C;
+    --inccat-6: #AB8B7E; --inccat-6-bg: #30241F;
   }
 }
 :root[data-theme="dark"] {
@@ -98,6 +114,13 @@
   --cat-shortterm: #BDB4F5; --cat-shortterm-bg: #332C4C;
   --cat-bigpurchase: #9184D8; --cat-bigpurchase-bg: #241C38;
   --inv-other: #9CA3AF; --inv-other-bg: #24262B;
+
+  --inccat-1: #7CA3D6; --inccat-1-bg: #1A2838;
+  --inccat-2: #D9A078; --inccat-2-bg: #3A2A1C;
+  --inccat-3: #8FB896; --inccat-3-bg: #223424;
+  --inccat-4: #9CA3B2; --inccat-4-bg: #262830;
+  --inccat-5: #E8C296; --inccat-5-bg: #3A2E1C;
+  --inccat-6: #AB8B7E; --inccat-6-bg: #30241F;
 }
 :root[data-theme="light"] {
   --bg-page: #EEF0E8; --bg-primary: #FFFFFF; --bg-secondary: #F6F7F2; --bg-tertiary: #EEF0E7;
@@ -127,6 +150,13 @@
   --cat-shortterm: #8A7BC4; --cat-shortterm-bg: #F1EEFA;
   --cat-bigpurchase: #4E3E85; --cat-bigpurchase-bg: #E9E5F3;
   --inv-other: #6B7280; --inv-other-bg: #E7E8EA;
+
+  --inccat-1: #4F7CAC; --inccat-1-bg: #E6EDF4;
+  --inccat-2: #C08552; --inccat-2-bg: #F5EBE1;
+  --inccat-3: #6B8F71; --inccat-3-bg: #E9F0E9;
+  --inccat-4: #7D8597; --inccat-4-bg: #ECEDEF;
+  --inccat-5: #D4A574; --inccat-5-bg: #F8EFE2;
+  --inccat-6: #8C6E63; --inccat-6-bg: #EFE8E6;
 }
 
 * { box-sizing: border-box; }

@@ -14,8 +14,9 @@ Every entry you log — an expense or a bit of income.
 | Date | When it happened |
 | Type | `expense` or `income` |
 | Amount | Dollar amount |
-| Category | e.g. Groceries, Rent, Eating out (see Categories below) |
-| Merchant | *New* — a tidy, reusable store/source name (see Merchants below); optional for income |
+| Category | For expenses: e.g. Groceries, Rent, Eating out (see Categories below). For income: an income category, e.g. Primary job, Side hustle (see Income categories below) |
+| Merchant | *New* — a tidy, reusable store/source name (see Merchants below); expenses only |
+| Job | Income only — which specific source the money came from (see Jobs below) |
 | Necessary / discretionary | Only for expenses — is this a need or a want? |
 | Note | Optional free-text detail, separate from the merchant name |
 
@@ -87,6 +88,25 @@ income instead of spending.
 
 When logging a paycheck on Daily Log, you pick a job you've used before (autocomplete) or
 add a new one — the same pick-or-add pattern as Merchants.
+
+## Income categories (new)
+
+Parallel to Categories (below), but for income — what *kind* of income this is (e.g.
+"Primary job," "Side hustle," "Gift"), independent of which specific Job it came from. A
+Category and a Job answer different questions: Category is how income rolls up in Summary
+and the spending report; Job is the specific, searchable source, same as a Merchant is for
+an expense. The two aren't linked — "Side hustle" income might come from several different
+Jobs over time.
+
+| Field | What it means |
+|---|---|
+| Label | The category name, e.g. "Primary job" |
+| Color | Assigned once, at creation — stored on the row rather than derived from the label, so renaming a category never changes its color |
+
+Customizable (add/rename/remove) on the Categories tab, right below the expense category
+list. Unlike expense categories, there's no type (necessary/discretionary/savings) and no
+budget line — just a name and a color. Starts with five presets: Primary job, Side hustle,
+Gift, Reimbursement, Other.
 
 ## Search
 
@@ -171,9 +191,9 @@ recalculating from salary doesn't lose either one.
 ## Manual income
 
 Income is logged as a transaction (`type = income`) — no separate income table needed;
-it's the same transactions list filtered by type. Each entry carries a **job/income
-source** (from the reusable Jobs list above), an **amount received**, and a **date
-received**.
+it's the same transactions list filtered by type. Each entry carries an **income
+category** (from the Income categories list above), a **job/income source** (from the
+reusable Jobs list above), an **amount received**, and a **date received**.
 
 **Every income entry is a real, already-landed deposit.** There is no field anywhere for
 expected, projected, or standing-salary income — logging a paycheck as it lands is meant
@@ -237,3 +257,9 @@ When you use the "Export" feature (see `docs/SECURITY.md` for why this is the on
 unencrypted output), it produces a readable table — one row per transaction (or per
 investment, in a separate sheet/tab) — mirroring the fields above. It's a snapshot for
 viewing, not a second copy the app treats as a source of truth.
+
+The Summary tab's "Generate summary" report (see `docs/SUMMARY_AND_SEARCH.md`) is a
+related but separate on-demand export — a multi-sheet `.xlsx` breakdown (overview,
+spending/income by category with a month-by-month comparison against the period average,
+and a full daily-entries list) for a chosen time frame, rather than a plain one-row-per-
+transaction dump.

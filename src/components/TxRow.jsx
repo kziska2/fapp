@@ -46,9 +46,9 @@ export default function TxRow({ tx, onDelete, onClick }) {
       </div>
       <div className="mid">
         <div className="cat">
-          {isExpense ? tx.category_label || 'Uncategorized' : tx.job_name}
+          {isExpense ? tx.category_label || 'Uncategorized' : tx.income_category_label || 'Uncategorized'}
           {isExpense && tx.merchant_name && <span className="detail"> · {tx.merchant_name}</span>}
-          {!isExpense && <span className="detail"> · paycheck</span>}
+          {!isExpense && tx.job_name && <span className="detail"> · {tx.job_name}</span>}
         </div>
         {isExpense && tx.necessary && (
           <span
