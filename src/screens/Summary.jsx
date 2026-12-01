@@ -238,6 +238,32 @@ function SpendingReport({ db }) {
   );
 }
 
+// The ring-grid cell's drill-down — reuses `record` (already loaded for the
+// selected period) rather than a fresh query, so its total can't drift from
+// the ring's own total.
+function CategoryModal({ category, record, periodPhrase, onClose, onEditTx }) {
+  const rows = record.filter((r) => r.type === 'expense' && r.category_id === category.category_id);
+  const total = rows.reduce((s, r) => s + r.amount, 0);
+
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+        <h3>{category.label} — {periodPhrase}</h3>
+        <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 10 }}>
+          {rows.length} {rows.length === 1 ? 'purchase' : 'purchases'} · <b style={{ color: 'var(--text-primary)' }}>{fmt(total)}</b> total
+        </div>
+        <div className="record-list" style={{ maxHeight: 360, overflowY: 'auto' }}>
+          {rows.length === 0 && <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>No purchases in this category for this period.</p>}
+          {rows.map((tx) => (
+            <TxRow key={tx._key} tx={tx} onClick={() => onEditTx(tx)} />
+          ))}
+        </div>
+        <button type="button" className="modal-cancel" style={{ width: '100%', marginTop: 12 }} onClick={onClose}>Close</button>
+      </div>
+    </div>
+  );
+}
+
 function SearchBox({ db }) {
   const [term, setTerm] = useState('');
   const [suggestions, setSuggestions] = useState([]);
@@ -327,6 +353,7 @@ export default function Summary() {
   const [period, setPeriod] = useState('month');
   const [offset, setOffset] = useState(0);
   const [editingTx, setEditingTx] = useState(null);
+  const [viewingCategory, setViewingCategory] = useState(null);
 
   // Switching Week/Month/Year jumps back to "now" for that granularity —
   // carrying an arbitrary offset across different period types (e.g. "3
@@ -417,7 +444,7 @@ export default function Summary() {
               const catOver = c.budget > 0 && c.spent > c.budget;
               const cpct = c.budget > 0 ? Math.min((c.spent / c.budget) * 100, 100) : 100;
               return (
-                <div className="ring-cell" key={c.category_id}>
+                <button type="button" className="ring-cell" key={c.category_id} onClick={() => setViewingCategory(c)}>
                   <Ring
                     variant="sm"
                     pct={cpct}
@@ -428,7 +455,7 @@ export default function Summary() {
                   <div className="clabel">{c.label}</div>
                   <div className="cpct">{c.budget > 0 ? Math.round((c.spent / c.budget) * 100) : '—'}%</div>
                   {catOver && <div className="over-tag">+{fmt(c.spent - c.budget)} over</div>}
-                </div>
+                </button>
               );
             })}
           </div>
@@ -466,6 +493,17 @@ export default function Summary() {
       <div className="section-title" style={{ marginTop: 12 }}>Spending report</div>
       <SpendingReport db={db} />
 
+      {viewingCategory && (
+        <CategoryModal
+          category={viewingCategory}
+          record={record}
+          periodPhrase={periodPhrase}
+          onClose={() => setViewingCategory(null)}
+          onEditTx={setEditingTx}
+        />
+      )}
+      {/* Rendered last so its overlay stacks above the category modal when a
+          row is opened for editing from inside it. */}
       {editingTx && <EditEntryModal tx={editingTx} onClose={() => setEditingTx(null)} />}
     </div>
   );
