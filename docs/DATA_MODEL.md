@@ -19,6 +19,7 @@ Every entry you log — an expense or a bit of income.
 | Job | Income only — which specific source the money came from (see Jobs below) |
 | Necessary / discretionary | Only for expenses — is this a need or a want? |
 | Note | Optional free-text detail, separate from the merchant name |
+| Period | Expenses only, optional — which exceptional period (if any) this purchase is tagged to, see Exceptional periods below |
 
 Today's prototype has a single free-text "detail" field per transaction; the merchant
 becomes its own tracked field so totals are reliable (see next section).
@@ -187,6 +188,27 @@ deductions (correct for a traditional 401(k), which doesn't reduce Social
 Security/Medicare wages). The calculator's own inputs are saved separately from the
 monthly income figure itself, so switching between typing a number directly and
 recalculating from salary doesn't lose either one.
+
+## Exceptional periods
+
+A named, time-boxed budget for something outside the normal monthly plan — a trip, a big
+project, any bounded stretch with its own budget. Full behavior (tagging, the
+first-in-first-covered accounting rule, and where the breakdown shows up) is in
+`docs/BUDGET.md`.
+
+| Field | What it means |
+|---|---|
+| Name | e.g. "Thailand trip" |
+| Start date / end date | The period's own span |
+| Budget | One total dollar amount for the whole span |
+| Created | *New* — set once, automatically, when the period is made. Not the same as start date: it's the floor of the window in which a purchase can be tagged to this period (creation through end date), so a purchase made before start date — like a flight bought weeks in advance — is still taggable, while nothing from before the period existed retroactively qualifies. |
+
+An expense transaction optionally carries a **Period** (see Transactions, above) — a second,
+independent tag alongside its Category, exclusive to one period at a time. Purchases tagged
+to a period are covered by its budget in the order they were made; once the period's running
+total reaches its budget, later tagged purchases count fully against their own category
+instead, same as an untagged purchase. Deleting a period un-tags its purchases, which then
+simply count against their category as normal.
 
 ## Manual income
 

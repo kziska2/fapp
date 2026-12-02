@@ -36,6 +36,15 @@ function monthFullLabel(ym) {
   return `${MONTH_FULL_NAMES[Number(m) - 1]} ${y}`;
 }
 
+function fmtDate(ymd) {
+  const [y, m, d] = ymd.split('-').map(Number);
+  return `${MONTH_NAMES[m - 1]} ${d}, ${y}`;
+}
+
+function fmtPeriodRange(start, end) {
+  return `${fmtDate(start)} – ${fmtDate(end)}`;
+}
+
 function headerRow(sheet, labels) {
   const row = sheet.addRow(labels);
   row.eachCell((cell) => {
@@ -196,6 +205,48 @@ export async function downloadSummaryXlsx(report, { rangeLabel }) {
     emptyMessage: 'No income in this range.',
   });
 
+  // ───────────────────────── Exceptional periods ─────────────────────────
+  // Only built when a period actually overlaps this report's range — most
+  // reports have none, and an empty sheet would just be noise.
+  if (report.periods.length > 0) {
+    const pSheet = wb.addWorksheet('Exceptional periods');
+    pSheet.columns = [{ width: 24 }, { width: 14 }, { width: 14 }];
+    report.periods.forEach((p) => {
+      const titleRow = pSheet.addRow([`${p.name} — ${fmtPeriodRange(p.startDate, p.endDate)}`]);
+      pSheet.mergeCells(titleRow.number, 1, titleRow.number, 3);
+      titleRow.getCell(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+      titleRow.getCell(1).fill = MONTH_FILL;
+      titleRow.height = 20;
+
+      const overBy = Math.max(0, p.total - p.budget);
+      [['Total spent', p.total], ['Budget', p.budget], ['Over by', overBy]].forEach(([label, value]) => {
+        const row = pSheet.addRow([label]);
+        row.getCell(1).font = { italic: true, color: { argb: 'FF6B7060' } };
+        const cell = moneyCell(row, 2, value);
+        if (label === 'Over by' && value > 0) cell.font = { color: { argb: 'FFA32D2D' } };
+      });
+      pSheet.addRow([]);
+
+      headerRow(pSheet, ['Category', 'Total', 'Hit regular budget']);
+      p.byCategory.forEach((c) => {
+        const row = pSheet.addRow([c.label]);
+        moneyCell(row, 2, c.total);
+        if (c.overflow > 0) moneyCell(row, 3, c.overflow).font = { color: { argb: 'FFA32D2D' } };
+      });
+      const totalRow = pSheet.addRow(['Total']);
+      totalRow.font = { bold: true };
+      moneyCell(totalRow, 2, p.total);
+      if (p.overflowTotal > 0) moneyCell(totalRow, 3, p.overflowTotal).font = { bold: true, color: { argb: 'FFA32D2D' } };
+      totalRow.eachCell((cell) => { cell.border = { top: THIN_BORDER }; });
+      if (p.overflowTotal > 0) {
+        const note = pSheet.addRow(['"Hit regular budget" is only the part of the overage that counted against a category’s normal budget.']);
+        pSheet.mergeCells(note.number, 1, note.number, 3);
+        note.getCell(1).font = { italic: true, size: 9, color: { argb: 'FF8C9180' } };
+      }
+      pSheet.addRow([]);
+    });
+  }
+
   // ───────────────────────── Daily entries ─────────────────────────
   // Flat columns throughout — Category is data on every row, not a banner —
   // and each month's raw entries list runs straight through, with a summary
@@ -223,7 +274,7 @@ export async function downloadSummaryXlsx(report, { rangeLabel }) {
         label: 'Expenses',
         entries: monthExpenses,
         categoryKey: (e) => e.category_label || 'Uncategorized',
-        detailKey: (e) => e.merchant_name || '',
+        detailKey: (e) => [e.merchant_name, e.period_name].filter(Boolean).join(' · '),
         purchaseTypeOf: (e) => (e.necessary === 'necessary' ? 'Necessary' : e.necessary === 'discretionary' ? 'Discretionary' : ''),
         sign: -1,
       });

@@ -21,6 +21,11 @@ Auto-filled, but editable:
 
 Optional:
 - **Detail** — free-text, e.g. "Corner Burrito Co." or a note to yourself.
+- **Period** — only appears when it's relevant: if you have an exceptional period (set up
+  on the Budget tab, e.g. "Thailand trip") whose tagging window covers this purchase's
+  date, you can tag it to that period instead of your normal budget. Otherwise this field
+  doesn't show up at all. See `docs/BUDGET.md` for how a tagged purchase is covered by
+  the period's own budget instead of its category's.
 
 One tap adds the entry and clears the form for the next one.
 
