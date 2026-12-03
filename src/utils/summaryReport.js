@@ -1,6 +1,7 @@
 import { listCategories } from '../storage/queries/categories.js';
 import { spendByCategoryForRange, incomeByCategoryForRange, transactionsForRange } from '../storage/queries/transactions.js';
 import { investmentsForRange } from '../storage/queries/investments.js';
+import { periodBreakdowns } from '../storage/queries/periods.js';
 import { categoryColor } from '../components/categoryColors.js';
 
 function daysBetweenInclusive(start, end) {
@@ -66,6 +67,10 @@ export function buildSummaryReport(db, { start, end }) {
   }));
   const entries = [...txs, ...invests].sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
 
+  // Only periods that overlap this report's range at all — a trip from last
+  // spring has no business in a report about this fall.
+  const periods = periodBreakdowns(db).filter((p) => p.startDate <= end && p.endDate >= start);
+
   return {
     start,
     end,
@@ -79,5 +84,6 @@ export function buildSummaryReport(db, { start, end }) {
     incomeRows,
     chartRows,
     entries,
+    periods,
   };
 }

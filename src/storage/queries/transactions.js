@@ -1,14 +1,15 @@
 import { query, run } from '../db.js';
 import { upsertMerchant } from './merchants.js';
 import { upsertJob } from './jobs.js';
+import { periodCoverageMap } from './periods.js';
 
-export function addExpense(db, { date, amount, categoryId, necessary, merchantName, note }) {
+export function addExpense(db, { date, amount, categoryId, necessary, merchantName, note, periodId }) {
   const merchantId = merchantName ? upsertMerchant(db, merchantName, date) : null;
   return run(
     db,
-    `INSERT INTO transactions (date, type, amount, category_id, merchant_id, necessary, note)
-     VALUES (?, 'expense', ?, ?, ?, ?, ?)`,
-    [date, amount, categoryId, merchantId, necessary, note || null]
+    `INSERT INTO transactions (date, type, amount, category_id, merchant_id, necessary, note, period_id)
+     VALUES (?, 'expense', ?, ?, ?, ?, ?, ?)`,
+    [date, amount, categoryId, merchantId, necessary, note || null, periodId ?? null]
   );
 }
 
@@ -25,13 +26,13 @@ export function addIncome(db, { date, amount, jobName, incomeCategoryId, note })
   );
 }
 
-export function updateExpense(db, id, { date, amount, categoryId, necessary, merchantName, note }) {
+export function updateExpense(db, id, { date, amount, categoryId, necessary, merchantName, note, periodId }) {
   const merchantId = merchantName ? upsertMerchant(db, merchantName, date) : null;
   run(
     db,
-    `UPDATE transactions SET date = ?, amount = ?, category_id = ?, merchant_id = ?, necessary = ?, note = ?
+    `UPDATE transactions SET date = ?, amount = ?, category_id = ?, merchant_id = ?, necessary = ?, note = ?, period_id = ?
      WHERE id = ?`,
-    [date, amount, categoryId, merchantId, necessary, note || null, id]
+    [date, amount, categoryId, merchantId, necessary, note || null, periodId ?? null, id]
   );
 }
 
@@ -53,43 +54,60 @@ export function listTransactionsForMonth(db, yyyymm) {
     db,
     `SELECT t.*, c.label AS category_label, c.type AS category_type,
             m.name AS merchant_name, j.name AS job_name,
-            ic.label AS income_category_label, ic.color AS income_category_color
+            ic.label AS income_category_label, ic.color AS income_category_color,
+            ep.name AS period_name
      FROM transactions t
      LEFT JOIN categories c ON c.id = t.category_id
      LEFT JOIN merchants m ON m.id = t.merchant_id
      LEFT JOIN jobs j ON j.id = t.job_id
      LEFT JOIN income_categories ic ON ic.id = t.income_category_id
+     LEFT JOIN exceptional_periods ep ON ep.id = t.period_id
      WHERE substr(t.date, 1, 7) = ?
      ORDER BY t.date DESC, t.id DESC`,
     [yyyymm]
   );
 }
 
+// Spending fully covered by an exceptional period's own budget is excluded
+// here (see spendByCategoryForRange) so this stays consistent with the
+// category rings it sits above on Daily Log — otherwise a covered trip
+// purchase would inflate "spent this month" without any category budget
+// accounting for it.
 export function monthTotals(db, yyyymm) {
+  const covered = periodCoverageMap(db);
   const rows = query(
     db,
-    `SELECT type, COALESCE(SUM(amount), 0) AS total FROM transactions WHERE substr(date, 1, 7) = ? GROUP BY type`,
+    `SELECT id, type, amount FROM transactions WHERE substr(date, 1, 7) = ?`,
     [yyyymm]
   );
-  return {
-    income: rows.find((r) => r.type === 'income')?.total || 0,
-    expense: rows.find((r) => r.type === 'expense')?.total || 0,
-  };
+  let income = 0;
+  let expense = 0;
+  rows.forEach((r) => {
+    if (r.type === 'income') income += r.amount;
+    else if (r.type === 'expense' && !covered[r.id]) expense += r.amount;
+  });
+  return { income, expense };
 }
 
 // Used by both the Budget tab's spend-down tracker and Summary's category ring
-// grid — a plain sum per category over an inclusive date range.
+// grid — a plain sum per category over an inclusive date range. A purchase
+// that's covered by an exceptional period's own budget (see periods.js) is
+// excluded here entirely — it counts against the period's budget, not its
+// category's, unless/until the period itself runs over.
 export function spendByCategoryForRange(db, startDate, endDate) {
+  const covered = periodCoverageMap(db);
   const rows = query(
     db,
-    `SELECT category_id, COALESCE(SUM(amount), 0) AS total
+    `SELECT id, category_id, amount
      FROM transactions
-     WHERE type = 'expense' AND date >= ? AND date <= ?
-     GROUP BY category_id`,
+     WHERE type = 'expense' AND date >= ? AND date <= ?`,
     [startDate, endDate]
   );
   const map = {};
-  rows.forEach((r) => { map[r.category_id] = r.total; });
+  rows.forEach((r) => {
+    if (covered[r.id]) return;
+    map[r.category_id] = (map[r.category_id] || 0) + r.amount;
+  });
   return map;
 }
 
@@ -130,12 +148,14 @@ export function transactionsForRange(db, startDate, endDate) {
   return query(
     db,
     `SELECT t.*, c.label AS category_label, c.type AS category_type, m.name AS merchant_name, j.name AS job_name,
-            ic.label AS income_category_label, ic.color AS income_category_color
+            ic.label AS income_category_label, ic.color AS income_category_color,
+            ep.name AS period_name
      FROM transactions t
      LEFT JOIN categories c ON c.id = t.category_id
      LEFT JOIN merchants m ON m.id = t.merchant_id
      LEFT JOIN jobs j ON j.id = t.job_id
      LEFT JOIN income_categories ic ON ic.id = t.income_category_id
+     LEFT JOIN exceptional_periods ep ON ep.id = t.period_id
      WHERE t.date >= ? AND t.date <= ?
      ORDER BY t.date DESC, t.id DESC`,
     [startDate, endDate]

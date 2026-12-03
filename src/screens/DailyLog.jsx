@@ -4,7 +4,8 @@ import { listCategories } from '../storage/queries/categories.js';
 import { listMerchantNames } from '../storage/queries/merchants.js';
 import { listJobNames } from '../storage/queries/jobs.js';
 import { listIncomeCategories } from '../storage/queries/incomeCategories.js';
-import { listBudgetLines } from '../storage/queries/budget.js';
+import { listBudgetLines, listExceptionalPeriods } from '../storage/queries/budget.js';
+import { taggablePeriods } from '../storage/queries/periods.js';
 import {
   addExpense,
   addIncome,
@@ -28,7 +29,7 @@ import TxRow from '../components/TxRow.jsx';
 import EditEntryModal from '../components/EditEntryModal.jsx';
 import { fmt, fmtCents, todayStr, currentYearMonth, fmtDayLabel, fmtShortDate } from '../utils/format.js';
 
-const emptyExpense = () => ({ amount: '', categoryId: '', necessary: 'necessary', date: todayStr(), merchant: '' });
+const emptyExpense = () => ({ amount: '', categoryId: '', necessary: 'necessary', date: todayStr(), merchant: '', periodId: '' });
 const emptyPaycheck = () => ({ job: '', incomeCategoryId: '', amount: '', date: todayStr(), note: '' });
 const emptyRecurring = () => ({
   name: '', amount: '', categoryId: '', necessary: 'necessary',
@@ -265,6 +266,8 @@ export default function DailyLog() {
   const jobNames = useMemo(() => listJobNames(db), [db, version]);
   const incomeCategories = useMemo(() => listIncomeCategories(db), [db, version]);
   const budgetLines = useMemo(() => listBudgetLines(db), [db, version]);
+  const periods = useMemo(() => listExceptionalPeriods(db), [db, version]);
+  const taggableForExpense = useMemo(() => taggablePeriods(periods, expenseForm.date), [periods, expenseForm.date]);
 
   const ym = currentYearMonth();
   const monthTx = useMemo(() => listTransactionsForMonth(db, ym), [db, version, ym]);
@@ -305,6 +308,7 @@ export default function DailyLog() {
       categoryId: Number(expenseForm.categoryId),
       necessary: expenseForm.necessary,
       merchantName: expenseForm.merchant,
+      periodId: expenseForm.periodId ? Number(expenseForm.periodId) : null,
     });
     notifyChanged({ immediate: true });
     setExpenseForm((f) => ({ ...emptyExpense(), categoryId: f.categoryId, necessary: f.necessary, date: f.date }));
@@ -397,6 +401,18 @@ export default function DailyLog() {
                 <input type="date" value={expenseForm.date} onChange={(e) => setExpenseForm((f) => ({ ...f, date: e.target.value }))} />
               </div>
             </div>
+            {taggableForExpense.length > 0 && (
+              <div className="field" style={{ marginTop: 8 }}>
+                <label>Period</label>
+                <select
+                  value={expenseForm.periodId}
+                  onChange={(e) => setExpenseForm((f) => ({ ...f, periodId: e.target.value }))}
+                >
+                  <option value="">Normal budget</option>
+                  {taggableForExpense.map((p) => <option key={p.id} value={p.id}>{p.name || 'Exceptional period'}</option>)}
+                </select>
+              </div>
+            )}
             <div className="field" style={{ marginTop: 8 }}>
               <label>Detail <span style={{ fontWeight: 400, color: 'var(--text-tertiary)' }}>(optional)</span></label>
               <input

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useVault } from '../storage/VaultContext.jsx';
 import { listBudgetLines } from '../storage/queries/budget.js';
+import { periodBreakdowns, periodCoverageMap } from '../storage/queries/periods.js';
 import { spendByCategoryForRange, incomeForRange, transactionsForRange, transactionDateBounds } from '../storage/queries/transactions.js';
 import { investmentTotalForRange, investmentAllTimeTotal, investmentsForRange } from '../storage/queries/investments.js';
 import { searchIndex, vendorDetail, categoryDetail, noteDetail, typeDetail } from '../storage/queries/search.js';
@@ -211,6 +212,48 @@ function SpendingReport({ db }) {
             </div>
           )}
 
+          {report.periods.length > 0 && (
+            <>
+              <div className="section-title">Exceptional periods</div>
+              {report.periods.map((p) => (
+                <div key={p.id} style={{ marginBottom: 10 }}>
+                  <div style={{ fontSize: 12.5, fontWeight: 650, margin: '0 0 4px' }}>
+                    {p.name}
+                    <span style={{ fontWeight: 400, color: 'var(--text-tertiary)' }}>
+                      {' '}— {fmt(p.total)} of {fmt(p.budget)}{p.total > p.budget && (
+                        <span style={{ color: 'var(--accent-expense)' }}> ({fmt(p.total - p.budget)} over)</span>
+                      )}
+                    </span>
+                  </div>
+                  <div className="rtable-wrap">
+                    <table className="rtable" style={{ minWidth: 380 }}>
+                      <thead>
+                        <tr><th>Category</th><th>Total</th><th>Hit regular budget</th></tr>
+                      </thead>
+                      <tbody>
+                        {p.byCategory.map((c) => (
+                          <tr key={c.categoryId ?? c.label}>
+                            <td><span className="dot" style={{ background: categoryColor(c.label, c.type) }} />{c.label}</td>
+                            <td>{fmtCents(c.total)}</td>
+                            <td style={{ color: c.overflow > 0 ? 'var(--accent-expense)' : 'var(--text-tertiary)' }}>
+                              {c.overflow > 0 ? fmtCents(c.overflow) : '—'}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  {p.overflowTotal > 0 && (
+                    <p style={{ fontSize: 10.5, color: 'var(--text-tertiary)', margin: '4px 2px 0', lineHeight: 1.4 }}>
+                      "Hit regular budget" is only the part of the overage that counted against a category's
+                      normal budget — a trip can run over its own budget without every dollar of that doing so.
+                    </p>
+                  )}
+                </div>
+              ))}
+            </>
+          )}
+
           <div className="section-title" style={{ marginTop: 14 }}>Spending &amp; income by category</div>
           <div className="chart-box">
             {report.chartRows.map((row, i) => (
@@ -234,9 +277,11 @@ function SpendingReport({ db }) {
 
 // The ring-grid cell's drill-down — reuses `record` (already loaded for the
 // selected period) rather than a fresh query, so its total can't drift from
-// the ring's own total.
-function CategoryModal({ category, record, periodPhrase, onClose, onEditTx }) {
-  const rows = record.filter((r) => r.type === 'expense' && r.category_id === category.category_id);
+// the ring's own total. Purchases covered by an exceptional period's own
+// budget are excluded here too, same as the ring — they're accounted for
+// under the period, not this category (see docs/BUDGET.md).
+function CategoryModal({ category, record, periodPhrase, coveredIds, onClose, onEditTx }) {
+  const rows = record.filter((r) => r.type === 'expense' && r.category_id === category.category_id && !coveredIds.has(r.id));
   const total = rows.reduce((s, r) => s + r.amount, 0);
 
   return (
@@ -252,6 +297,55 @@ function CategoryModal({ category, record, periodPhrase, onClose, onEditTx }) {
             <TxRow key={tx._key} tx={tx} onClick={() => onEditTx(tx)} />
           ))}
         </div>
+        <button type="button" className="modal-cancel" style={{ width: '100%', marginTop: 12 }} onClick={onClose}>Close</button>
+      </div>
+    </div>
+  );
+}
+
+// A period's drill-down — category breakdown plus, for any category that ran
+// into overflow, exactly how much of it spilled into the regular budget
+// (see docs/BUDGET.md's first-in-first-covered rule).
+function PeriodModal({ period, onClose }) {
+  const over = period.total > period.budget;
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+        <h3>{period.name}</h3>
+        <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 10 }}>
+          {fmtShortDate(period.startDate)} – {fmtShortDate(period.endDate)} ·{' '}
+          <b style={{ color: 'var(--text-primary)' }}>{fmt(period.total)}</b> of {fmt(period.budget)} budget
+          {over && <span style={{ color: 'var(--accent-expense)' }}> · {fmt(period.total - period.budget)} over</span>}
+        </div>
+        {period.byCategory.length === 0 && (
+          <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Nothing tagged to this period yet.</p>
+        )}
+        {period.byCategory.length > 0 && (
+          <div className="rtable-wrap">
+            <table className="rtable">
+              <thead>
+                <tr><th>Category</th><th>Total</th><th>Hit regular budget</th></tr>
+              </thead>
+              <tbody>
+                {period.byCategory.map((c) => (
+                  <tr key={c.categoryId ?? c.label}>
+                    <td><span className="dot" style={{ background: categoryColor(c.label, c.type) }} />{c.label}</td>
+                    <td>{fmt(c.total)}</td>
+                    <td style={{ color: c.overflow > 0 ? 'var(--accent-expense)' : 'var(--text-tertiary)' }}>
+                      {c.overflow > 0 ? fmt(c.overflow) : '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {period.overflowTotal > 0 && (
+          <p style={{ fontSize: 10.5, color: 'var(--text-tertiary)', margin: '6px 2px 0', lineHeight: 1.4 }}>
+            "Hit regular budget" is only the part of the overage that counted against a category's normal
+            budget — a trip can run over its own budget without every dollar of that doing so.
+          </p>
+        )}
         <button type="button" className="modal-cancel" style={{ width: '100%', marginTop: 12 }} onClick={onClose}>Close</button>
       </div>
     </div>
@@ -348,6 +442,7 @@ export default function Summary() {
   const [offset, setOffset] = useState(0);
   const [editingTx, setEditingTx] = useState(null);
   const [viewingCategory, setViewingCategory] = useState(null);
+  const [viewingPeriod, setViewingPeriod] = useState(null);
 
   // Switching Week/Month/Year jumps back to "now" for that granularity —
   // carrying an arbitrary offset across different period types (e.g. "3
@@ -392,6 +487,13 @@ export default function Summary() {
   const savingsGoal = scaleMonthly(budgetLines.filter((l) => l.type === 'savings').reduce((s, l) => s + l.amount_monthly, 0), period);
   const investedPct = savingsGoal > 0 ? Math.min((invested / savingsGoal) * 100, 100) : 0;
 
+  // A period shows for any week/month/year that overlaps its date range, with
+  // its full (not just this-week/month) progress — it has one fixed budget
+  // for the whole span, not a recurring monthly one like the categories above.
+  const allPeriods = useMemo(() => periodBreakdowns(db), [db, version]);
+  const activePeriods = allPeriods.filter((p) => p.startDate <= range.end && p.endDate >= range.start);
+  const coveredIds = useMemo(() => new Set(Object.entries(periodCoverageMap(db)).filter(([, v]) => v).map(([id]) => Number(id))), [db, version]);
+
   return (
     <div>
       <SearchBox db={db} />
@@ -429,11 +531,29 @@ export default function Summary() {
         )}
 
         <div className="section-title">Expenses by category</div>
-        {categoryCells.length === 0 && (
+        {categoryCells.length === 0 && activePeriods.length === 0 && (
           <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>No expense data for this period.</p>
         )}
-        {categoryCells.length > 0 && (
+        {(categoryCells.length > 0 || activePeriods.length > 0) && (
           <div className="ring-grid">
+            {activePeriods.map((p) => {
+              const pOver = p.total > p.budget;
+              const ppct = p.budget > 0 ? Math.min((p.total / p.budget) * 100, 100) : 100;
+              return (
+                <button type="button" className="ring-cell" key={`period-${p.id}`} onClick={() => setViewingPeriod(p)}>
+                  <Ring
+                    variant="sm"
+                    pct={ppct}
+                    ringColor={pOver ? 'var(--accent-expense)' : 'var(--accent-purple)'}
+                    value={fmt(p.total)}
+                    sub={`of ${fmt(p.budget)}`}
+                  />
+                  <div className="clabel">{p.name}</div>
+                  <div className="cpct">{p.budget > 0 ? Math.round((p.total / p.budget) * 100) : '—'}%</div>
+                  {pOver && <div className="over-tag">+{fmt(p.total - p.budget)} over</div>}
+                </button>
+              );
+            })}
             {categoryCells.map((c) => {
               const catOver = c.budget > 0 && c.spent > c.budget;
               const cpct = c.budget > 0 ? Math.min((c.spent / c.budget) * 100, 100) : 100;
@@ -492,10 +612,12 @@ export default function Summary() {
           category={viewingCategory}
           record={record}
           periodPhrase={periodPhrase}
+          coveredIds={coveredIds}
           onClose={() => setViewingCategory(null)}
           onEditTx={setEditingTx}
         />
       )}
+      {viewingPeriod && <PeriodModal period={viewingPeriod} onClose={() => setViewingPeriod(null)} />}
       {/* Rendered last so its overlay stacks above the category modal when a
           row is opened for editing from inside it. */}
       {editingTx && <EditEntryModal tx={editingTx} onClose={() => setEditingTx(null)} />}

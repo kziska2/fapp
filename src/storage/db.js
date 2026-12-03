@@ -62,7 +62,8 @@ CREATE TABLE transactions (
   necessary TEXT CHECK (necessary IN ('necessary', 'discretionary')),
   note TEXT,
   recurring_id INTEGER REFERENCES recurring_expenses(id),
-  income_category_id INTEGER REFERENCES income_categories(id)
+  income_category_id INTEGER REFERENCES income_categories(id),
+  period_id INTEGER REFERENCES exceptional_periods(id)
 );
 
 -- Separate from categories (which is expense-only: necessary/discretionary/
@@ -82,12 +83,17 @@ CREATE TABLE budget_lines (
   amount_monthly REAL NOT NULL DEFAULT 0
 );
 
+-- created_at (not start_date) is the floor for which purchases can be tagged
+-- to this period — set once, at creation, so buying a flight weeks before a
+-- trip starts is taggable, but a purchase from before the period existed
+-- isn't retroactively eligible.
 CREATE TABLE exceptional_periods (
   id INTEGER PRIMARY KEY,
   start_date TEXT NOT NULL,
   end_date TEXT NOT NULL,
   name TEXT,
-  amount REAL NOT NULL
+  amount REAL NOT NULL,
+  created_at TEXT NOT NULL
 );
 
 CREATE TABLE investments (
@@ -165,6 +171,17 @@ function migrate(db) {
   if (!hadIncomeCategories) seedDefaultIncomeCategories(db);
   if (!txCols.includes('income_category_id')) {
     db.run('ALTER TABLE transactions ADD COLUMN income_category_id INTEGER REFERENCES income_categories(id)');
+  }
+  if (!txCols.includes('period_id')) {
+    db.run('ALTER TABLE transactions ADD COLUMN period_id INTEGER REFERENCES exceptional_periods(id)');
+  }
+
+  const periodCols = query(db, 'PRAGMA table_info(exceptional_periods)').map((c) => c.name);
+  if (!periodCols.includes('created_at')) {
+    db.run('ALTER TABLE exceptional_periods ADD COLUMN created_at TEXT');
+    // An existing period's tagging window has to start somewhere — its own
+    // start date is the closest honest stand-in for "whenever it was made."
+    db.run('UPDATE exceptional_periods SET created_at = start_date WHERE created_at IS NULL');
   }
 }
 

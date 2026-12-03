@@ -4,6 +4,8 @@ import { listCategories } from '../storage/queries/categories.js';
 import { listMerchantNames } from '../storage/queries/merchants.js';
 import { listJobNames } from '../storage/queries/jobs.js';
 import { listIncomeCategories } from '../storage/queries/incomeCategories.js';
+import { listExceptionalPeriods } from '../storage/queries/budget.js';
+import { taggablePeriods } from '../storage/queries/periods.js';
 import { updateExpense, updateIncome } from '../storage/queries/transactions.js';
 import { updateInvestment } from '../storage/queries/investments.js';
 
@@ -22,6 +24,7 @@ export default function EditEntryModal({ tx, onClose }) {
   const merchantNames = isExpense ? listMerchantNames(db) : [];
   const jobNames = isIncome ? listJobNames(db) : [];
   const incomeCategories = isIncome ? listIncomeCategories(db) : [];
+  const periods = isExpense ? listExceptionalPeriods(db) : [];
 
   const [form, setForm] = useState(() => {
     if (isExpense) {
@@ -31,6 +34,7 @@ export default function EditEntryModal({ tx, onClose }) {
         categoryId: String(tx.category_id || ''),
         necessary: tx.necessary || 'necessary',
         merchant: tx.merchant_name || '',
+        periodId: String(tx.period_id || ''),
       };
     }
     if (isIncome) {
@@ -60,6 +64,15 @@ export default function EditEntryModal({ tx, onClose }) {
     setForm((f) => ({ ...f, categoryId, necessary: cat ? cat.type : f.necessary }));
   };
 
+  // Always keep the entry's already-tagged period selectable even if editing
+  // the date (or a since-shortened period) would otherwise exclude it — losing
+  // the option to re-select "no change" here would silently untag it.
+  const taggableNow = isExpense ? taggablePeriods(periods, form.date) : [];
+  const currentPeriod = isExpense ? periods.find((p) => String(p.id) === form.periodId) : null;
+  const periodOptions = currentPeriod && !taggableNow.some((p) => p.id === currentPeriod.id)
+    ? [...taggableNow, currentPeriod]
+    : taggableNow;
+
   const save = (e) => {
     e.preventDefault();
     if (isExpense) {
@@ -71,6 +84,7 @@ export default function EditEntryModal({ tx, onClose }) {
         categoryId: Number(form.categoryId),
         necessary: form.necessary,
         merchantName: form.merchant,
+        periodId: form.periodId ? Number(form.periodId) : null,
       });
     } else if (isIncome) {
       const amount = parseFloat(form.amount);
@@ -127,6 +141,15 @@ export default function EditEntryModal({ tx, onClose }) {
                 <input type="date" value={form.date} onChange={(e) => set('date', e.target.value)} />
               </div>
             </div>
+            {periodOptions.length > 0 && (
+              <div className="field" style={{ marginBottom: 8 }}>
+                <label>Period</label>
+                <select value={form.periodId} onChange={(e) => set('periodId', e.target.value)}>
+                  <option value="">Normal budget</option>
+                  {periodOptions.map((p) => <option key={p.id} value={p.id}>{p.name || 'Exceptional period'}</option>)}
+                </select>
+              </div>
+            )}
             <div className="field">
               <label>Detail <span style={{ fontWeight: 400, color: 'var(--text-tertiary)' }}>(optional)</span></label>
               <input type="text" list="edit-merchant-list" value={form.merchant} onChange={(e) => set('merchant', e.target.value)} placeholder="Store or note…" />

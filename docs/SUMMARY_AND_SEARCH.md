@@ -35,7 +35,17 @@ entry to edit it, the same as on Daily Log or the Investments tab.
 **Tap a category** in the category ring grid to pop up every purchase in that category for
 the period you're viewing — a quick drill-down without leaving Summary or rebuilding a
 search. It reuses the same data already loaded for the ring, so its total always matches
-what the ring shows. Tap an entry in the pop-up to edit it, same as anywhere else.
+what the ring shows. Tap an entry in the pop-up to edit it, same as anywhere else. A
+purchase covered by an exceptional period's own budget (see below) doesn't count here,
+same as it doesn't count on the ring — it's being tracked under the period instead.
+
+**Exceptional periods** — any period (set up on the Budget tab) whose date range overlaps
+the week/month/year you're viewing shows up as its own ring right alongside the category
+rings, sized against its own budget rather than a derived monthly one. Tap it for a
+breakdown by category — how much of the period's spending landed in each category, and how
+much of any overage actually counted against that category's regular budget (a trip can run
+over its own budget by more than what spills into your regular budgets — both numbers are
+shown, never just one). Full accounting rule in `docs/BUDGET.md`.
 
 **Search bar** — a single box for quick lookups, with an "Advanced" option next to it for
 combining multiple filters at once (both described below).
@@ -102,8 +112,11 @@ app, with a "Download as spreadsheet" button to save it as a real `.xlsx` file.
   the average is computed across the whole time frame you picked, not just one month of
   it, so a single high or low month shows clearly against the broader pattern.
 - **A chart** comparing every spending and income category side by side.
+- **Exceptional periods** — only shown when one overlaps the time frame you picked: each
+  period's total vs. its budget, and a category breakdown showing how much of any overage
+  actually counted against a regular budget (see `docs/BUDGET.md`).
 
-**The downloaded spreadsheet** goes further, with four sheets:
+**The downloaded spreadsheet** goes further, with up to five sheets:
 
 1. **Overview** — the same totals-and-averages table shown on screen.
 2. **Spending by category** — one column per calendar month the period touches (so a
@@ -112,12 +125,16 @@ app, with a "Download as spreadsheet" button to save it as a real `.xlsx` file.
    spent $400 on Fun in October, the average across the report period was $200" reads
    straight across one row.
 3. **Income by category** — the same month-by-month layout, for income categories.
-4. **Daily entries** — every logged entry in the period, grouped by month, then by
+4. **Exceptional periods** — one block per overlapping period: total spent vs. budget, then
+   a category table (total per category, and how much of each landed against a regular
+   budget). Only appears at all when a period overlaps the report's time frame.
+5. **Daily entries** — every logged entry in the period, grouped by month, then by
    expense/income/investment, then by category (so every Groceries purchase that month is
    together, every Trader Joe's purchase within Groceries next to each other). Each
    category's raw entries are listed first, then a summary block at the bottom of that
    month's section with one subtotal line per category and a total line — so you get the
-   full list and the roll-up without them being interleaved.
+   full list and the roll-up without them being interleaved. A purchase tagged to an
+   exceptional period shows the period's name alongside its usual detail.
 
 This is a snapshot for reading and sharing, not a second copy of your data — regenerating
 it (or downloading again) always reflects whatever's currently logged.

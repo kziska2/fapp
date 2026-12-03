@@ -1,4 +1,5 @@
 import { query, run } from '../db.js';
+import { todayStr } from '../../utils/format.js';
 
 export function listBudgetLines(db) {
   return query(
@@ -23,11 +24,13 @@ export function listExceptionalPeriods(db) {
   return query(db, 'SELECT * FROM exceptional_periods ORDER BY start_date');
 }
 
+// created_at is set here, once, at creation — not editable afterward, since
+// it's the floor of this period's tagging window (see docs/BUDGET.md).
 export function addExceptionalPeriod(db, { startDate, endDate, name, amount }) {
   return run(
     db,
-    'INSERT INTO exceptional_periods (start_date, end_date, name, amount) VALUES (?, ?, ?, ?)',
-    [startDate, endDate, name || null, amount]
+    'INSERT INTO exceptional_periods (start_date, end_date, name, amount, created_at) VALUES (?, ?, ?, ?, ?)',
+    [startDate, endDate, name || null, amount, todayStr()]
   );
 }
 
